@@ -33,6 +33,11 @@
 ---x/y are the label's screen position and size is the label's text size.
 ---@alias hooks.DrawHumanLabels fun(player: Player, x: number, y: number, size: number): HookReturn
 
+---Called once per frame in the world label pass, after the player name labels, with depth writes off and the label font set.
+---Use client:drawSaviorLabels and client:drawEliminatorWorldMarker, or other world-space label drawing.
+---Runs during normal play.
+---@alias hooks.DrawWorldLabels fun(): HookReturn
+
 ---Called after the map image, before markers, on both maps, in the existing native drawing context.
 ---No automatic world-coordinate transform or render-state scope is applied.
 ---Use renderer:getMapCoordinates to project positions explicitly; multiply dimensions by scale.
@@ -46,7 +51,8 @@
 ---screenX/screenY, yaw and minimapSize are only passed for the rotated minimap.
 ---@alias hooks.DrawMapMarkers fun(originX: number, originY: number, scale?: number, screenX?: number, screenY?: number, yaw?: number, minimapSize?: number): HookReturn
 
----Called when the fullscreen map menu draws its text.
+---Called after SRC draws the game info layer, including the round clock, lobby and map backgrounds, and rosters.
+---DrawUI runs before this layer. The hook is skipped when the native backend restores the original game info draw.
 ---@alias hooks.DrawMapMenu fun(): HookReturn
 
 ---Called when in-game menu items are drawn. Use for renderer.menu widgets and scrollable panels.
