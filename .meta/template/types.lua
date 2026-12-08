@@ -887,6 +887,11 @@ do
 	---@field isActive boolean 🔒 Whether the emitter is playing.
 	---@field pos Vector Current world position. Changing it detaches listener tracking.
 	---@field vel Vector Current world velocity. Changing it detaches listener tracking.
+	---@field sound Sound? 🔒 The sound on the emitter's active channel, or nil once it finished.
+	---@field sampleOffset number Play head in samples. Writing seeks, clamped to the sound length; already-mixed audio still plays out first.
+	---@field volume number Channel volume, where 1.0 is standard.
+	---@field pitch number Channel pitch, where 1.0 is standard.
+	---@field loop boolean Whether the channel loops.
 	local AudioEmitter
 
 	---Stop the emitter.
@@ -907,12 +912,20 @@ do
 	---@class SrcSounds
 	local SrcSounds
 
+	---Load a WAV sound from a synced custom asset.
+	---Paths resolve like loadSound.
+	---@param path string The synced asset path, ex. "sound/foo.wav".
+	---@param maxDistance? number The maximum audible distance factor. Defaults to 1.0.
+	---@return Sound? sound The loaded sound, or nil on failure.
+	function SrcSounds:load(path, maxDistance) end
+
 	---Load a WAV sound from a synced custom asset into a sound slot.
 	---Paths resolve against the synced assets, trying the raw path, then with a
 	---.wav suffix, then under sound/.
 	---@param path string The synced asset path, ex. "sound/foo.wav".
 	---@param maxDistance? number The maximum audible distance factor. Defaults to 1.0.
 	---@return integer soundId The loaded sound slot, or -1 on failure.
+	---@deprecated Use sounds:load, which returns a Sound.
 	function SrcSounds:loadSound(path, maxDistance) end
 
 	---Play a loaded sound attached to the listener.
@@ -932,11 +945,39 @@ do
 	---@param pitch number The pitch, where 1.0 is standard.
 	---@return integer emitterId The emitter playing the sound, or -1 if it could not be determined.
 	---@overload fun(self: SrcSounds, soundId: integer, position: Vector): integer
+	---@deprecated Use Sound:play3D, which returns an AudioEmitter.
 	function SrcSounds:playSound3D(soundId, position, volume, pitch) end
 
 	---Stop a playing sound emitter.
 	---@param emitterId integer An emitter ID returned by playSound3D.
+	---@deprecated Use AudioEmitter:stop.
 	function SrcSounds:stopSound(emitterId) end
+end
+
+do
+	---A loaded sound returned by sounds:load.
+	---@class Sound
+	---@field class string 🔒 "Sound"
+	---@field id integer 🔒 The sound slot, usable with the deprecated integer API.
+	---@field sampleCount integer 🔒 Total length in samples, or 0 if not loaded.
+	local Sound
+
+	---Play the sound attached to the listener.
+	---Supply both volume and pitch, or omit both to use 1.0.
+	---@param volume number The volume, where 1.0 is standard.
+	---@param pitch number The pitch, where 1.0 is standard.
+	---@return AudioEmitter? emitter The emitter, or nil when no slot is available.
+	---@overload fun(self: Sound): AudioEmitter?
+	function Sound:play(volume, pitch) end
+
+	---Play the sound at a world position.
+	---Supply both volume and pitch, or omit both to use 1.0.
+	---@param position Vector The world position to play at.
+	---@param volume number The volume, where 1.0 is standard.
+	---@param pitch number The pitch, where 1.0 is standard.
+	---@return AudioEmitter? emitter The emitter, or nil when no slot is available.
+	---@overload fun(self: Sound, position: Vector): AudioEmitter?
+	function Sound:play3D(position, volume, pitch) end
 end
 
 do
