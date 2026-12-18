@@ -68,6 +68,10 @@
 ---Called after the game has drawn a player's menus.
 ---@alias hooks.PostDrawPlayerMenus fun(player: Player): HookReturn
 
+---Called right after the client reads the server's state packets, before the rest of the native tick.
+---The snapshot rewrites client.gameType, so a mode that keeps a neutral game type sets it again here.
+---@alias hooks.PostServerSnapshot fun(): HookReturn
+
 ---Called when the in-game HUD is drawn. Use for renderer 2D drawing.
 ---@alias hooks.DrawUI fun(): HookReturn
 

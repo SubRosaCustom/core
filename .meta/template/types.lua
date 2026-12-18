@@ -507,6 +507,27 @@ do
 	---@return RenderCamera camera The new camera, enabled.
 	function SrcRenderer:createCamera(target) end
 
+	---Build a GLSL program from complete sources (each with its own #version line, 330 core works everywhere).
+	---With no vertex source, a built-in full-screen triangle passes `vec2 uv` (0..1) and `vec2 ndc` (-1..1).
+	---The client sets these uniforms when the shader declares them: `float src_time` (game seconds),
+	---`vec4 src_viewport`, `vec3 src_sun`, `int src_hasview`, `mat4 src_worldtoclip`, `mat4 src_cliptoworld`,
+	---`vec3 src_camera`, `sampler2D src_depth`, `int src_hasdepth` and `int src_depthzerotoone`.
+	---The view uniforms hold this frame's main world view and are set only when src_hasview is 1 (in-game,
+	---after the world's model pass). src_depth is the map's depth before models are drawn; declaring it makes
+	---the client copy that depth each frame. OpenGL only: raises an error on the Vulkan renderer.
+	---Compile and link errors raise an error with the driver log.
+	---@param fragmentSource string Fragment shader source.
+	---@param vertexSource string? Vertex shader source. Vertices have no attributes; use gl_VertexID.
+	---@return Shader shader The new shader. Its GL program is freed by destroy(), a Lua runtime rebuild, or when the handle is collected.
+	function SrcRenderer:createShader(fragmentSource, vertexSource) end
+
+	---Draw vertexCount vertices as triangles with a shader, alpha blended over the current target.
+	---Depth is never written. GL state is restored afterwards.
+	---@param shader Shader A valid shader.
+	---@param vertexCount integer? Positive multiple of 3, at most 3145728. Defaults to 3, one full-screen triangle.
+	---@param depthTest boolean? Test against the current depth buffer. Defaults to false.
+	function SrcRenderer:drawShader(shader, vertexCount, depthTest) end
+
 	---Draw text on the screen, or in world space with params bit 0x80.
 	---For world text, use Draw3D and pushWorldTransform/popWorldTransform; size is in world units.
 	---Screen text is normally drawn in DrawUI, with size in screen units.
@@ -1648,6 +1669,25 @@ function RenderTexture:clear(r, g, b, a) end
 ---Free the texture slot, framebuffer and depth buffer immediately. Safe to call repeatedly.
 ---Fails while the texture is pushed as a render target.
 function RenderTexture:destroy() end
+
+---A Lua-built GLSL program. Create with renderer:createShader; draw with renderer:drawShader.
+---@class Shader
+---@field isValid boolean 🔒 False after destroy, a Lua runtime rebuild or a GL context loss.
+local Shader
+
+---Store a float, vector or matrix uniform, applied at every draw. Names starting with src_ are reserved.
+---Pass 1 to 4 numbers, or a table of 1 to 4, 9 (mat3) or 16 (mat4, column-major) numbers.
+---@param name string Uniform name in the shader.
+---@param ... number|number[] The value.
+function Shader:setUniform(name, ...) end
+
+---Bind a texture to a `sampler2D` uniform at every draw. At most 8 textures; nil removes one.
+---@param name string Sampler uniform name in the shader.
+---@param texture TextureDescriptor? The texture, such as one from loadTexture or RenderTexture.texture.
+function Shader:setTexture(name, texture) end
+
+---Delete the GL program immediately. Safe to call repeatedly.
+function Shader:destroy() end
 
 ---A secondary world camera. Create with renderer:createCamera.
 ---@class RenderCamera
