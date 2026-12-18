@@ -461,6 +461,7 @@ do
 	local SrcRenderer
 
 	---Clip subsequent screen-space drawing to a canvas rectangle (1024x576, top-left origin).
+	---Inside a pushed render target the canvas is the target's pixels instead.
 	---Nested rectangles intersect. Call endScissor for each beginScissor.
 	---Any unmatched scopes are cleared when the current Lua hook ends.
 	---@param x number
@@ -471,6 +472,40 @@ do
 
 	---Restore the scissor state before the matching beginScissor.
 	function SrcRenderer:endScissor() end
+
+	---Create a render texture: a color texture with its own depth-stencil buffer that drawing can target.
+	---It owns a texture slot until destroy() or a Lua runtime rebuild; dropping the handle does not free it.
+	---At most 64 render textures can be alive at once; creating more raises an error.
+	---OpenGL only.
+	---@param width integer Width in pixels, 1 to the driver's texture size limit.
+	---@param height integer Height in pixels, 1 to the driver's texture size limit.
+	---@return RenderTexture texture The new texture, cleared to transparent black.
+	function SrcRenderer:createRenderTexture(width, height) end
+
+	---Send subsequent immediate drawing to a render texture until popRenderTarget.
+	---Coordinates become the target's pixels: 0..width by 0..height, top-left origin.
+	---The texture is stored in OpenGL row order, so flip it when drawing it if needed.
+	---Queued drawing such as renderObject is not captured. drawObject2D draws into the target
+	---with its 1024x576 canvas scaled to the target.
+	---Targets nest. Unmatched pushes are popped when the current Lua hook ends.
+	---@param target RenderTexture A valid texture that is not already pushed.
+	function SrcRenderer:pushRenderTarget(target) end
+
+	---Restore the drawing target, viewport, scissor and projection from before the matching pushRenderTarget.
+	---Every beginScissor made inside the target must be ended first.
+	function SrcRenderer:popRenderTarget() end
+
+	---Create a camera that renders the world into a render texture.
+	---It starts at the game camera's position, rotation and fov. OpenGL backend only.
+	---Keep the handle: a camera Lua no longer references is collected and stops rendering.
+	---At most 32 cameras can be alive at once; creating more raises an error.
+	---At most one camera renders per frame, round-robin among the cameras that are due.
+	---A camera view draws the map, landscape, interiors, the game's own models, rubble, sprites and,
+	---optionally, the sky. It has no water, glass, particles, decals, Lua CMOs or labels, and uses flat
+	---shadows. Terrain detail follows the player's view, so a camera far from the player sees coarse terrain.
+	---@param target RenderTexture The texture to render into.
+	---@return RenderCamera camera The new camera, enabled.
+	function SrcRenderer:createCamera(target) end
 
 	---Draw text on the screen, or in world space with params bit 0x80.
 	---For world text, use Draw3D and pushWorldTransform/popWorldTransform; size is in world units.
@@ -744,6 +779,7 @@ do
 	---@param rotation RotMatrix Model rotation.
 	---@param texture? TextureDescriptor Texture from the textures[] table.
 	---@param color? ColorRGBA Model tint. Defaults to white.
+	---Inside a pushed render target the canvas is scaled to the target.
 	---@return boolean drawn False if modelId is not a loaded Lua CMO or the preview is unavailable.
 	---@overload fun(self: SrcRenderer, modelId: integer, x: number, y: number, pixelsPerUnit: number, rotation: RotMatrix, color: ColorRGBA): boolean
 	function SrcRenderer:drawObject2D(modelId, x, y, pixelsPerUnit, rotation, texture, color) end
@@ -1593,3 +1629,37 @@ function TextureAnimation:setPlayback(playback) end
 function TextureAnimation:setDirection(direction) end
 ---Release the texture slot and CPU pixel buffers immediately. Safe to call repeatedly.
 function TextureAnimation:destroy() end
+
+---A Lua-owned texture that drawing can target. Create with renderer:createRenderTexture.
+---@class RenderTexture
+---@field width integer 🔒 Width in pixels.
+---@field height integer 🔒 Height in pixels.
+---@field texture TextureDescriptor? 🔒 The color texture, usable anywhere a texture is accepted; nil after destroy.
+---@field isValid boolean 🔒 False after destroy or a Lua runtime rebuild.
+local RenderTexture
+
+---Clear color, depth and stencil.
+---@param r number Red component.
+---@param g number Green component.
+---@param b number Blue component.
+---@param a number Alpha component.
+function RenderTexture:clear(r, g, b, a) end
+
+---Free the texture slot, framebuffer and depth buffer immediately. Safe to call repeatedly.
+---Fails while the texture is pushed as a render target.
+function RenderTexture:destroy() end
+
+---A secondary world camera. Create with renderer:createCamera.
+---@class RenderCamera
+---@field pos Vector World position.
+---@field rot RotMatrix Rotation, in the same convention as client.camera.rot.
+---@field fov number Positive field of view, in the same units as client.camera.fov.
+---@field target RenderTexture The texture the camera renders into.
+---@field enabled boolean Whether the camera renders.
+---@field updateInterval integer Frames between renders, at least 1.
+---@field sky boolean Whether the sky is drawn. Defaults to true.
+---@field isValid boolean 🔒 False after destroy or a Lua runtime rebuild.
+local RenderCamera
+
+---Stop rendering and release the target reference. Safe to call repeatedly.
+function RenderCamera:destroy() end
