@@ -476,7 +476,6 @@ do
 	---Create a render texture: a color texture with its own depth-stencil buffer that drawing can target.
 	---It owns a texture slot until destroy() or a Lua runtime rebuild; dropping the handle does not free it.
 	---At most 64 render textures can be alive at once; creating more raises an error.
-	---OpenGL only.
 	---@param width integer Width in pixels, 1 to the driver's texture size limit.
 	---@param height integer Height in pixels, 1 to the driver's texture size limit.
 	---@return RenderTexture texture The new texture, cleared to transparent black.
@@ -496,13 +495,13 @@ do
 	function SrcRenderer:popRenderTarget() end
 
 	---Create a camera that renders the world into a render texture.
-	---It starts at the game camera's position, rotation and fov. OpenGL backend only.
+	---It starts at the game camera's position, rotation and fov. Renders on the native backend.
 	---Keep the handle: a camera Lua no longer references is collected and stops rendering.
 	---At most 32 cameras can be alive at once; creating more raises an error.
 	---At most one camera renders per frame, round-robin among the cameras that are due.
 	---A camera view draws the map, landscape, interiors, the game's own models, rubble, sprites and,
-	---optionally, the sky. It has no water, glass, particles, decals, Lua CMOs or labels, and uses flat
-	---shadows. Terrain detail follows the player's view, so a camera far from the player sees coarse terrain.
+	---optionally, the sky. It has no water, glass, particles, decals, Lua CMOs or labels. Shadows are
+	---computed from the camera's own view. Terrain detail follows the player's view, so a camera far from the player sees coarse terrain.
 	---@param target RenderTexture The texture to render into.
 	---@return RenderCamera camera The new camera, enabled.
 	function SrcRenderer:createCamera(target) end
