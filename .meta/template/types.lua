@@ -514,7 +514,9 @@ do
 	---`vec3 src_camera`, `sampler2D src_depth`, `int src_hasdepth` and `int src_depthzerotoone`.
 	---The view uniforms hold this frame's main world view and are set only when src_hasview is 1 (in-game,
 	---after the world's model pass). src_depth is the map's depth before models are drawn; declaring it makes
-	---the client copy that depth each frame. OpenGL only: raises an error on the Vulkan renderer.
+	---the client copy that depth each frame. `sampler2D src_color` holds the current target's color as it was
+	---just before this draw; sample it with `texelFetch(src_color, ivec2(gl_FragCoord.xy), 0)`. Each draw of a
+	---shader that declares it copies the target first. OpenGL only: raises an error on the Vulkan renderer.
 	---Compile and link errors raise an error with the driver log.
 	---@param fragmentSource string Fragment shader source.
 	---@param vertexSource string? Vertex shader source. Vertices have no attributes; use gl_VertexID.
