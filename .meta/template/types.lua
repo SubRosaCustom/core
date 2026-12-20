@@ -509,7 +509,7 @@ do
 
 	---Build a GLSL program from complete sources (each with its own #version line, 330 core works everywhere).
 	---With no vertex source, a built-in full-screen triangle passes `vec2 uv` (0..1) and `vec2 ndc` (-1..1).
-	---The client sets these uniforms when the shader declares them: `float src_time` (game seconds),
+	---The client sets these uniforms when the shader declares them: `float src_time` (real seconds since the client started),
 	---`vec4 src_viewport`, `vec3 src_sun`, `int src_hasview`, `mat4 src_worldtoclip`, `mat4 src_cliptoworld`,
 	---`vec3 src_camera`, `sampler2D src_depth`, `int src_hasdepth` and `int src_depthzerotoone`.
 	---The view uniforms hold this frame's main world view and are set only when src_hasview is 1 (in-game,
