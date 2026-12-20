@@ -484,7 +484,7 @@ do
 
 	---Send subsequent immediate drawing to a render texture until popRenderTarget.
 	---Coordinates become the target's pixels: 0..width by 0..height, top-left origin.
-	---The texture is stored in OpenGL row order, so flip it when drawing it if needed.
+	---The texture is upright like any loaded image; no flip is needed when drawing it.
 	---Queued drawing such as renderObject is not captured. drawObject2D draws into the target
 	---with its 1024x576 canvas scaled to the target.
 	---Targets nest. Unmatched pushes are popped when the current Lua hook ends.
